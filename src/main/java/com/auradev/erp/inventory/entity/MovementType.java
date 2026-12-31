@@ -10,8 +10,13 @@ import com.fasterxml.jackson.annotation.JsonValue;
 public enum MovementType {
     sale,
     purchase,
+    purchase_return,
     adjustment_in,
     adjustment_out,
+    opening_stock,
+    stock_receipt,
+    count_in,
+    count_out,
     customer_return,
     waste;
 

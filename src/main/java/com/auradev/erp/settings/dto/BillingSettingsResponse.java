@@ -6,8 +6,11 @@ public record BillingSettingsResponse(
         int cashierMaxBillDiscountPercent,
         boolean allowHoldBill,
         boolean allowCreditSales,
+        boolean taxEnabled,
         boolean showCashierOnReceipt,
         boolean showGstBreakupOnReceipt,
         boolean showCustomerOnReceipt,
-        boolean roundTotalToRupee
+        boolean roundTotalToRupee,
+        boolean markOverdueShiftsAtClose,
+        String shiftClosingTime
 ) {}

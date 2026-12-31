@@ -9,6 +9,14 @@ import com.auradev.erp.settings.dto.UpdateStoreProfileRequest;
 import com.auradev.erp.settings.dto.TaxSettingsResponse;
 import com.auradev.erp.settings.dto.UpdateTaxSettingsRequest;
 import com.auradev.erp.settings.service.SettingsService;
+import com.auradev.erp.settings.service.RoleModuleAccessService;
+import com.auradev.erp.settings.dto.RoleModuleAccessResponse;
+import com.auradev.erp.settings.dto.UpdateRoleModuleAccessRequest;
+import com.auradev.erp.auth.security.UserPrincipal;
+import com.auradev.erp.backup.dto.DatabaseBackupResponse;
+import com.auradev.erp.backup.dto.DatabaseBackupStatusResponse;
+import com.auradev.erp.backup.service.DatabaseBackupService;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -26,6 +34,27 @@ import org.springframework.web.multipart.MultipartFile;
 public class SettingsController {
 
     private final SettingsService settingsService;
+    private final RoleModuleAccessService roleModuleAccessService;
+    private final DatabaseBackupService databaseBackupService;
+
+    @GetMapping("/module-access/me")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<java.util.List<String>> getMyModules(@AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(roleModuleAccessService.enabledForCurrentTenant(principal.getRole()));
+    }
+
+    @GetMapping("/module-access")
+    @PreAuthorize("@authz.can(authentication, 'SETTINGS_USERS_MANAGE')")
+    public ResponseEntity<RoleModuleAccessResponse> getModuleAccess() {
+        return ResponseEntity.ok(roleModuleAccessService.getMatrix());
+    }
+
+    @PutMapping("/module-access")
+    @PreAuthorize("@authz.can(authentication, 'SETTINGS_USERS_MANAGE')")
+    public ResponseEntity<RoleModuleAccessResponse> updateModuleAccess(
+            @Valid @RequestBody UpdateRoleModuleAccessRequest request) {
+        return ResponseEntity.ok(roleModuleAccessService.updateMatrix(request));
+    }
 
     @GetMapping("/profile")
     @PreAuthorize("@authz.canAny(authentication, 'SETTINGS_STORE_VIEW', 'SETTINGS_STORE_EDIT')")
@@ -92,6 +121,20 @@ public class SettingsController {
     public ResponseEntity<PrinterSettingsResponse> updatePrinterSettings(
             @Valid @RequestBody UpdatePrinterSettingsRequest req) {
         return ResponseEntity.ok(settingsService.updatePrinterSettings(req));
+    }
+
+    @GetMapping("/backups")
+    @PreAuthorize("@authz.can(authentication, 'SETTINGS_STORE_EDIT')")
+    @Operation(summary = "Get local database backup status and history")
+    public ResponseEntity<DatabaseBackupStatusResponse> getDatabaseBackups() {
+        return ResponseEntity.ok(databaseBackupService.status());
+    }
+
+    @PostMapping("/backups/run")
+    @PreAuthorize("@authz.can(authentication, 'SETTINGS_STORE_EDIT')")
+    @Operation(summary = "Queue a manual local database backup")
+    public ResponseEntity<DatabaseBackupResponse> runDatabaseBackup(@AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.accepted().body(databaseBackupService.requestManualBackup(principal));
     }
 }
 
